@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar Ridge — Mirage Grand Prix</title>
+<style>
+  :root {
+    --ink: #1a1b2e;
+    --panel: rgba(20, 23, 38, 0.88);
+    --panel-border: rgba(255, 214, 10, 0.55);
+    --gold: #ffd60a;
+    --cyan: #22d3ee;
+    --coral: #ff5450;
+    --sand: #f4d9a6;
+    --cream: #fff8ea;
+  }
+  * { box-sizing: border-box; user-select: none; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #d9a05b;
+    font-family: "Liberation Sans", "DejaVu Sans", system-ui, -apple-system, sans-serif;
+    color: var(--cream);
+  }
+  #game {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  #ui-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .overlay-card {
+    pointer-events: auto;
+    width: min(560px, 92vw);
+    padding: 28px 32px 24px;
+    background: linear-gradient(165deg, rgba(24, 28, 46, 0.94), rgba(14, 18, 32, 0.92));
+    border: 2px solid var(--panel-border);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(10, 12, 24, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    text-align: center;
+  }
+  .overlay-card.hidden { display: none; }
+  .badge-pill {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(34, 211, 238, 0.18);
+    border: 1px solid rgba(34, 211, 238, 0.55);
+    color: var(--cyan);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .game-title {
+    margin: 10px 0 4px;
+    font-size: clamp(36px, 6vw, 54px);
+    line-height: 0.98;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: -1px;
+    background: linear-gradient(180deg, #fff7d1 0%, #ffd60a 52%, #ff8a00 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 8px 24px rgba(255, 138, 0, 0.25);
+  }
+  .subtitle {
+    margin: 0 0 18px;
+    font-size: 14px;
+    color: #e9dcc6;
+    letter-spacing: 0.6px;
+  }
+  .track-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .track-btn {
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--cream);
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.12s, border-color 0.12s, background 0.12s;
+  }
+  .track-btn:hover { transform: translateY(-1px); background: rgba(255, 255, 255, 0.12); }
+  .track-btn.active {
+    border-color: var(--gold);
+    background: rgba(255, 214, 10, 0.15);
+  }
+  .track-btn strong { display: block; font-size: 14px; }
+  .track-btn span { display: block; font-size: 11px; color: #c7d0e0; margin-top: 2px; }
+  .action-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin: 12px 0 14px;
+  }
+  .btn-primary {
+    padding: 13px 34px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(180deg, #ffe047 0%, #ff9900 100%);
+    color: #1a1508;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #a35200, 0 12px 24px rgba(255, 138, 0, 0.35);
+    transition: transform 0.1s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); }
+  .btn-primary:active { transform: translateY(2px); }
+  .btn-secondary {
+    padding: 11px 18px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--cream);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-secondary:hover { background: rgba(255, 255, 255, 0.16); }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px 14px;
+    margin-top: 10px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    font-size: 12px;
+    color: #d6deec;
+    text-align: left;
+  }
+  .controls-grid b { color: var(--gold); }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: #d6deec;
+  }
+  .toggle-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .results-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 16px;
+    font-size: 13px;
+  }
+  .results-table th {
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #9fb0c9;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  }
+  .results-table td {
+    padding: 7px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    text-align: left;
+  }
+  .results-table tr.player-row {
+    background: rgba(255, 214, 10, 0.16);
+    color: #fff6c2;
+    font-weight: 800;
+  }
+  .racer-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 7px;
+    vertical-align: middle;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+  }
+  #hud-buttons {
+    position: fixed;
+    top: 14px;
+    right: 16px;
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+    z-index: 10;
+  }
+  .icon-btn {
+    padding: 7px 11px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(20, 23, 38, 0.78);
+    color: var(--cream);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+  }
+  .icon-btn:hover { background: rgba(34, 211, 238, 0.3); border-color: var(--cyan); }
+  #hud-buttons.hidden { display: none; }
+  #finish-screen {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(560px, 92vw);
+    padding: 18px 26px 18px;
+  }
+  #status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Solar Ridge kart racer game"></canvas>
+<div id="hud-buttons" class="hidden">
+  <button id="btn-mute" class="icon-btn" type="button" title="Mute / Unmute (M)">SFX ON</button>
+  <button id="btn-steer-mode" class="icon-btn" type="button" title="Toggle mouse steering">KEYS</button>
+  <button id="btn-pause" class="icon-btn" type="button" title="Pause (P)">PAUSE</button>
+</div>
+<div id="ui-layer">
+  <div id="title-screen" class="overlay-card">
+    <div class="badge-pill">Mirage Grand Prix</div>
+    <h1 class="game-title">SOLAR RIDGE</h1>
+    <p class="subtitle">Sunlit desert canyon kart racing &bull; Drift, boost, take the oasis shortcut</p>
+    <div class="track-row" id="track-picker"></div>
+    <div class="action-row">
+      <button id="btn-play" class="btn-primary" type="button">Start Race</button>
+    </div>
+    <div class="toggle-row">
+      <label><input type="checkbox" id="chk-mouse"> Mouse Steering</label>
+      <label><input type="checkbox" id="chk-sound" checked> Engine &amp; SFX</label>
+    </div>
+    <div class="controls-grid">
+      <div><b>W / Up</b> &mdash; Accelerate</div>
+      <div><b>S / Down</b> &mdash; Brake / Reverse</div>
+      <div><b>A / D or Left / Right</b> &mdash; Steer</div>
+      <div><b>Shift / Z</b> &mdash; Drift &amp; Mini-Turbo</div>
+      <div><b>Space / E</b> &mdash; Fire Item</div>
+      <div><b>R / P / M</b> &mdash; Restart / Pause / Mute</div>
+    </div>
+  </div>
+
+  <div id="pause-screen" class="overlay-card hidden">
+    <div class="badge-pill">Race Paused</div>
+    <h2 class="game-title" style="font-size:38px;">PIT STOP</h2>
+    <div class="action-row">
+      <button id="btn-resume" class="btn-primary" type="button">Resume</button>
+      <button id="btn-pause-restart" class="btn-secondary" type="button">Restart</button>
+      <button id="btn-pause-menu" class="btn-secondary" type="button">Menu</button>
+    </div>
+  </div>
+
+  <div id="finish-screen" class="overlay-card hidden">
+    <div class="badge-pill" id="finish-badge">Finish</div>
+    <h2 class="game-title" id="finish-title" style="font-size:40px;">1ST PLACE</h2>
+    <p class="subtitle" id="finish-subtitle">Mirage Canyon &bull; 3 Laps</p>
+    <table class="results-table">
+      <thead>
+        <tr><th>Pos</th><th>Driver</th><th>Time</th><th>Gap</th><th>Best Lap</th></tr>
+      </thead>
+      <tbody id="results-body"></tbody>
+    </table>
+    <div class="action-row">
+      <button id="btn-race-again" class="btn-primary" type="button">Race Again</button>
+      <button id="btn-next-track" class="btn-secondary" type="button">Next Track</button>
+      <button id="btn-finish-menu" class="btn-secondary" type="button">Menu</button>
+    </div>
+  </div>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
